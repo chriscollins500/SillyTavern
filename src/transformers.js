@@ -1,3 +1,4 @@
+import { isMainThread } from 'node:worker_threads';
 import path from 'node:path';
 import fs from 'node:fs';
 import process from 'node:process';
@@ -84,7 +85,11 @@ function getModelForTask(task) {
     }
 }
 
-async function migrateCacheToDataDir() {
+export async function migrateCacheToDataDir() {
+    if (!isMainThread) {
+        return;
+    }
+
     const oldCacheDir = path.join(process.cwd(), 'cache');
     const newCacheDir = path.join(globalThis.DATA_ROOT, '_cache');
 
