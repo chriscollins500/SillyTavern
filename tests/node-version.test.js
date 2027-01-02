@@ -4,11 +4,11 @@ import { runInNewContext } from 'node:vm';
 
 const check = readFileSync(new URL('../src/check-node.js', import.meta.url), 'utf8');
 
-function checkRuntime(version, globals = {}) {
+function checkRuntime(version, globals = {}, versions = {}) {
     const exit = jest.fn();
     const error = jest.fn();
     runInNewContext(check, {
-        process: { versions: { node: version }, version: `v${version}`, exit },
+        process: { versions: { node: version, ...versions }, version: `v${version}`, exit },
         console: { error },
         ...globals,
     });
@@ -32,4 +32,11 @@ test('older runtimes get upgrade instructions before startup', () => {
 
 test('the Deno launcher does not depend on its emulated Node version', () => {
     expect(checkRuntime('20.0.0', { Deno: {} }).exit).not.toHaveBeenCalled();
+});
+
+test('the Bun launcher does not depend on its emulated Node version', () => {
+    expect(checkRuntime('22.6.0').exit).toHaveBeenCalledWith(1);
+    const { exit, error } = checkRuntime('22.6.0', {}, { bun: '1.2.14' });
+    expect(exit).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
 });
