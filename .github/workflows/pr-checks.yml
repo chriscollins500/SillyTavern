@@ -35,7 +35,15 @@ jobs:
         run: npm run lint -- --quiet
 
   run-tests:
-    name: ✅ Run Unit Tests on PR
+    name: ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - node: 24
+            label: ✅ Run Unit Tests on PR
+          - node: 26
+            label: ✅ Run Unit Tests on PR (Node 26)
     runs-on: ubuntu-latest
 
     steps:
@@ -47,7 +55,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: ${{ matrix.node }}
 
       - name: Install root dependencies
         run: npm ci --ignore-scripts
