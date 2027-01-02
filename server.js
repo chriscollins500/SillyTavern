@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { CommandLineParser } from './src/command-line.js';
+import './src/check-node.js';
 import { serverDirectory } from './src/server-directory.js';
 
 console.log(`Node version: ${process.version}. Running in ${process.env.NODE_ENV} environment. Server directory: ${serverDirectory}`);
 
 // config.yaml will be set when parsing command line arguments
+const { CommandLineParser } = await import('./src/command-line.js');
 const cliArgs = new CommandLineParser().parse(process.argv);
 globalThis.DATA_ROOT = cliArgs.dataRoot;
 globalThis.COMMAND_LINE_ARGS = cliArgs;

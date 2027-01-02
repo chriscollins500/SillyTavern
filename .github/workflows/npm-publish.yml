@@ -30,7 +30,7 @@ jobs:
           ref: ${{ env.PUBLISH_REF }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
       - name: Verify release tag matches package version
         run: test "$(node -p "require('./package.json').version")" = "$PUBLISH_TAG"
       - run: npm ci --omit=dev --ignore-scripts
@@ -44,7 +44,7 @@ jobs:
           ref: ${{ env.PUBLISH_REF }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           registry-url: https://registry.npmjs.org/
       - run: npm ci --omit=dev --ignore-scripts
       # https://github.com/npm/cli/issues/9755

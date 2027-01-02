@@ -2,7 +2,7 @@
 
 For the Node.js server: `src/`, `server.js`, `plugins.js` and `default/config.yaml`. Read the [root guide](../AGENTS.md) first.
 
-It is an Express 4 app in plain ES modules, running on Node.js 20 and newer, on Windows, Linux, macOS, Android (Termux) and Docker.
+It is an Express 4 app in plain ES modules, running on Node.js 24 and newer, on Windows, Linux, macOS, Android (Termux) and Docker.
 
 ## Where things are
 

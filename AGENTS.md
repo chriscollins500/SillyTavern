@@ -104,7 +104,7 @@ Search for every caller and every sibling `case` before you edit, not after a re
 
 ## Set up, run and check
 
-Node.js 20 or newer.
+Node.js 24 or newer. Use Node.js 26 LTS for development.
 
 ```sh
 npm ci
