@@ -1,3 +1,4 @@
+import dns from 'node:dns';
 import { EventEmitter, once } from 'node:events';
 import { expect, jest, test } from '@jest/globals';
 
@@ -25,7 +26,9 @@ class TestWorker extends EventEmitter {
     }
 }
 
-jest.unstable_mockModule('node:worker_threads', () => ({ Worker: TestWorker, isMainThread: true }));
+const parentPort = new EventEmitter();
+const workerData = { dnsOrder: 'ipv4first', dataRoot: 'test' };
+jest.unstable_mockModule('node:worker_threads', () => ({ Worker: TestWorker, isMainThread: true, parentPort, workerData }));
 jest.unstable_mockModule('../src/transformers.js', () => ({ migrateCacheToDataDir: jest.fn(), getPipeline: jest.fn(), withPipeline: jest.fn() }));
 jest.unstable_mockModule('../src/util.js', () => ({
     keyToEnv: key => key,
@@ -56,6 +59,7 @@ test('serializes batches and single queries, preserves order and releases idle w
     worker.emit('message', { vectors: [[3]] });
     await expect(single).resolves.toEqual([3]);
     expect(worker.busy).toBe(false);
+    expect(worker.options.workerData.dnsOrder).toBe(dns.getDefaultResultOrder?.());
 });
 
 for (const event of ['exit', 'error']) {
@@ -70,9 +74,12 @@ for (const event of ['exit', 'error']) {
         const [worker, texts] = await next;
         expect(worker).not.toBe(old);
         expect(texts).toEqual(['second']);
+        old.emit('message', { vectors: [[1]] });
         old.emit('exit', 1);
+        expect(worker.busy).toBe(true);
         worker.emit('message', { vectors: [[42]] });
         await expect(queued).resolves.toEqual([42]);
+        worker.emit('message', { error: 'unexpected duplicate' });
     });
 }
 
@@ -99,5 +106,18 @@ test('bounds pending requests and drains in FIFO order', async () => {
         await expect(Promise.all(accepted)).resolves.toEqual(inputs.map(x => [x]));
     } finally {
         sent.off('request', listener);
+    }
+});
+
+test('applies the server DNS preference before accepting worker requests', async () => {
+    const setOrder = jest.spyOn(dns, 'setDefaultResultOrder').mockImplementation(() => {});
+    const root = global.DATA_ROOT;
+    try {
+        await import('../src/vectors/embedding-worker.js');
+        expect(parentPort.listenerCount('message')).toBe(1);
+        expect(setOrder).toHaveBeenCalledWith(workerData.dnsOrder);
+    } finally {
+        setOrder.mockRestore();
+        global.DATA_ROOT = root;
     }
 });

@@ -1,3 +1,4 @@
+import dns from 'node:dns';
 import { Worker } from 'node:worker_threads';
 import { getConfigValue, keyToEnv } from '../util.js';
 import { migrateCacheToDataDir } from '../transformers.js';
@@ -6,7 +7,7 @@ function startWorker() {
     const model = 'extensions.models.embedding';
     const download = 'extensions.models.autoDownload';
     const instance = new Worker(new URL('./embedding-worker.js', import.meta.url), {
-        workerData: { dataRoot: globalThis.DATA_ROOT },
+        workerData: { dataRoot: globalThis.DATA_ROOT, dnsOrder: dns.getDefaultResultOrder?.() },
         env: {
             ...process.env,
             [keyToEnv(model)]: getConfigValue(model, '') || '',
@@ -25,6 +26,9 @@ function startWorker() {
     instance.on('error', fail);
     instance.once('exit', code => fail(new Error(`Embedding worker exited with code ${code}`)));
     instance.on('message', ({ vectors, error }) => {
+        if (worker !== instance || !active) {
+            return;
+        }
         instance.unref();
         if (error) {
             active.reject(new Error(error));
